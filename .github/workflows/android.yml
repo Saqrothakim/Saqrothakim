@@ -8,15 +8,21 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - uses: actions/setup-java@v4
@@ -27,24 +33,47 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Stamp build number into the web app
+        run: |
+          sed -i "s/const BUILD=0;/const BUILD=${BUILD_NUMBER};/" web/index.html
+          grep -q "const BUILD=${BUILD_NUMBER};" web/index.html
+
       - name: Copy web app into Android project
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.HISOB_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/hisob.keystore"
+            echo "HISOB_KEYSTORE_FILE=$RUNNER_TEMP/hisob.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::HISOB_KEYSTORE_B64 secret is not set: this APK uses a temporary key and will not install over the previous one."
+          fi
+
+      - name: Build APK
         working-directory: android
+        env:
+          HISOB_KEYSTORE_PASSWORD: ${{ secrets.HISOB_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk xarajatlar-hisobi.apk
+      - name: Package files
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk xarajatlar-hisobi.apk
+          (cd web && zip -qr ../web.zip .)
+          echo "{\"version\": ${BUILD_NUMBER}}" > version.json
 
       - uses: actions/upload-artifact@v4
         with:
           name: xarajatlar-hisobi-apk
           path: xarajatlar-hisobi.apk
 
-      - name: Publish to "latest" release
+      # App and web bundle first, version.json last: phones only see the new
+      # version once its files are already in place.
+      - name: Publish app and update bundle
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
@@ -52,7 +81,16 @@ jobs:
           name: Xarajatlar hisobi (so'nggi versiya)
           prerelease: false
           make_latest: true
-          files: xarajatlar-hisobi.apk
+          files: |
+            xarajatlar-hisobi.apk
+            web.zip
           body: |
-            Android uchun o'rnatish fayli. Telefonda yuklab oling va oching.
-            Agar telefon ruxsat so'rasa, "Noma'lum manbalardan o'rnatish"ga ruxsat bering.
+            Android uchun o'rnatish fayli: xarajatlar-hisobi.apk
+            Ilova o'rnatilgandan keyin o'zi yangilanadi.
+
+      - name: Announce new version to installed apps
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          files: version.json

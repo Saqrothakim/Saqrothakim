@@ -4,5 +4,14 @@
   "webDir": "web",
   "android": {
     "backgroundColor": "#ffffff"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appReadyTimeout": 15000,
+      "statsUrl": "",
+      "channelUrl": "",
+      "updateUrl": ""
+    }
   }
 }
