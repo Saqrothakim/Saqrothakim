@@ -701,6 +701,12 @@ const BUILD=0; // GitHub Actions replaces this with the build number
 const CAP=window.Capacitor,NATIVE=!!CAP?.isNativePlatform?.();
 if(NATIVE)$('where').textContent="Ma'lumotlar shu telefonda saqlanadi.";
 if(BUILD)$('ver').textContent='· Versiya 1.0.'+BUILD;
+if(BUILD){try{
+  const was=Number(localStorage.getItem('hisob.build'))||0,say=()=>setTimeout(()=>toast('Ilova 1.0.'+BUILD+' versiyaga yangilandi'),600);
+  localStorage.setItem('hisob.build',String(BUILD));
+  if(was&&BUILD>was)say();
+  else if(!was&&NATIVE)CAP.Plugins.CapacitorUpdater.current().then(c=>{if(c&&c.bundle&&c.bundle.id!=='builtin')say()}).catch(()=>{});
+}catch(e){}}
 if(NATIVE){
   const UP=CAP.Plugins.CapacitorUpdater,HTTP=CAP.Plugins.CapacitorHttp;
   const BASE='https://github.com/Saqrothakim/Saqrothakim/releases/download/latest/';
