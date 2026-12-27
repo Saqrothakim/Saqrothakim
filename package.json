@@ -1,0 +1,17 @@
+{
+  "name": "xarajatlar-hisobi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Xarajatlar hisobi: veb-ilova va Android ilova (Capacitor)",
+  "scripts": {
+    "sync": "cap sync android",
+    "android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  }
+}
