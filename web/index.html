@@ -706,19 +706,24 @@ if(NATIVE){
   const BASE='https://github.com/Saqrothakim/Saqrothakim/releases/download/latest/';
   (async()=>{
     try{await UP.notifyAppReady()}catch(e){}
+    let step='tekshirish';
     try{
       const r=await HTTP.get({url:BASE+'version.json?t='+Date.now()});
       const j=typeof r.data==='string'?JSON.parse(r.data):r.data;
       const v=String(Number(j&&j.version)||0);
       if(Number(v)<=BUILD)return;
+      step='yuklab olish';
       const {bundles=[]}=await UP.list();
       let b=bundles.find(x=>x.version===v&&x.status!=='error');
-      if(!b)b=await UP.download({url:BASE+'web.zip',version:v});
+      if(!b)b=await UP.download({url:BASE+'web.zip',version:v,checksum:String(j.checksum||'')});
+      step="o'rnatish";
       await UP.next({id:b.id});
       $('updGo').onclick=()=>{$('updGo').disabled=true;UP.set({id:b.id}).catch(()=>{$('updGo').disabled=false})};
       $('updNo').onclick=()=>{$('upd').hidden=true};
       $('upd').hidden=false;
-    }catch(e){}
+    }catch(e){
+      $('ver').textContent+=' · Yangilanish xatosi ('+step+'): '+String(e&&e.message||e).slice(0,120);
+    }
   })();
 }else if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }

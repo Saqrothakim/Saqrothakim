@@ -64,7 +64,9 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk xarajatlar-hisobi.apk
           (cd web && zip -qr ../web.zip .)
-          echo "{\"version\": ${BUILD_NUMBER}}" > version.json
+          SUM=$(sha256sum web.zip | cut -d' ' -f1)
+          echo "{\"version\": ${BUILD_NUMBER}, \"checksum\": \"${SUM}\"}" > version.json
+          cat version.json
 
       - uses: actions/upload-artifact@v4
         with:
