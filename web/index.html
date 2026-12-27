@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Xarajatlar hisobi</title>
-<meta name="claude:search" content="Shaxsiy moliya ilovasi: kirim, chiqim va hisoblar orasidagi o'tkazmalarni yozish. Bir nechta hisob qoldig'i, toifa bo'yicha oylik byudjet limitlari, tasdiqlab yoziladigan takrorlanuvchi to'lovlar, qarzlar ro'yxati va oylik grafiklar bor. Oq fonda sariq balans bloki va chiziqli grafiklar. Hamyon, byudjet yoki expense tracker deb ham ataladi.">
+<meta name="claude:search" content="Shaxsiy moliya ilovasi: kirim, chiqim va hisoblar orasidagi o'tkazmalarni yozish. Bir nechta hisob qoldig'i, toifa bo'yicha oylik byudjet limitlari, tasdiqlab yoziladigan takrorlanuvchi to'lovlar, qarzlar, oylik grafiklar, hamda oy xulosasini Telegram'ga ulashish va zaxira nusxadan tiklash bor. Oq fonda sariq balans bloki. Hamyon, byudjet yoki expense tracker deb ham ataladi.">
 <meta name="theme-color" content="#ffd84a">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -118,6 +118,12 @@ li.tx{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:cen
 #upd button{background:#101418;color:#fff;min-height:40px}
 #upd button+button{background:none;color:#101418;width:40px;padding:0}
 footer{color:var(--mut);font-size:14px}
+.preview{white-space:pre-wrap;font:15px/1.5 inherit;font-family:inherit;background:var(--bg);border-radius:12px;padding:14px 16px;margin:0;overflow-wrap:anywhere}
+.box+.box{margin-top:16px}
+.box p{margin:0}
+.filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-weight:600;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -138,6 +144,7 @@ footer{color:var(--mut);font-size:14px}
     <a href="#tolovlar" data-v="tolovlar">To'lovlar <i id="badge" hidden></i></a>
     <a href="#qarzlar" data-v="qarzlar">Qarzlar</a>
     <a href="#hisobot" data-v="hisobot">Hisobot</a>
+    <a href="#zaxira" data-v="zaxira">Zaxira</a>
   </nav>
 </div></header>
 
@@ -178,6 +185,7 @@ footer{color:var(--mut);font-size:14px}
   </section>
   <section>
     <div id="pending"></div>
+    <div id="bkRemind"></div>
     <div id="overs"></div>
     <div class="panel">
       <h2>Chiqimlar toifalar bo'yicha</h2>
@@ -191,7 +199,7 @@ footer{color:var(--mut);font-size:14px}
       </div>
       <div id="list"></div>
       <div class="note" id="sample" hidden>Bu namuna ma'lumotlar. <button type="button" id="clearSample">Namunalarni o'chirish</button></div>
-      <div class="note"><button type="button" id="copy">CSV nusxa olish</button><span id="copied"></span></div>
+      <div class="note"><a href="#zaxira">Telegram'ga ulashish va zaxira nusxa →</a></div>
     </div>
   </section>
 </div>
@@ -320,6 +328,43 @@ footer{color:var(--mut);font-size:14px}
     <div id="debtList"></div>
     <h2 style="margin-top:32px">Yopilganlar</h2>
     <div id="debtDone"></div>
+  </section>
+</div>
+
+<!-- ZAXIRA -->
+<div class="view grid" id="v-zaxira" hidden>
+  <section>
+    <div class="slab">
+      <small>Oxirgi zaxira nusxa</small>
+      <div class="big" id="bkWhen">Hali yo'q</div>
+      <div class="pair"><div>Amallar<strong id="bkTx">0</strong></div><div>Hisoblar<strong id="bkAcc">0</strong></div></div>
+    </div>
+    <div class="box">
+      <h2 style="margin:0">Zaxira nusxa</h2>
+      <p class="s">Barcha ma'lumotlar bitta faylga yig'iladi. Uni Telegram'dagi "Saqlangan xabarlar" (Saved Messages) chatiga yuboring. Telefon almashsa yoki ilova o'chib ketsa, shu fayldan tiklaysiz.</p>
+      <button type="button" class="pri" id="bkSend">Zaxira nusxani yuborish</button>
+    </div>
+    <div class="box">
+      <h2 style="margin:0">Zaxiradan tiklash</h2>
+      <p class="s">Telegram'dan zaxira faylini telefonga yuklab oling, so'ng shu yerda tanlang.</p>
+      <label class="filebtn"><input type="file" id="bkFile" accept=".json,application/json">Zaxira faylini tanlash</label>
+      <div id="bkPreview"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Telegram'ga ulashish</h2>
+    <div class="box">
+      <div class="n" id="shTitle">Oy xulosasi</div>
+      <pre class="preview" id="shText"></pre>
+      <button type="button" class="pri" id="shMonth">Xulosani ulashish</button>
+    </div>
+    <div class="box">
+      <div class="n">Barcha amallar jadvali (CSV)</div>
+      <p class="s">Excel yoki Google Sheets'da ochiladi.</p>
+      <div class="acts"><button type="button" class="pri" id="shCsv">CSV faylni ulashish</button><button type="button" id="copy">Nusxa olish</button></div>
+      <span class="s" id="copied"></span>
+    </div>
+    <p class="note" id="shNote"></p>
   </section>
 </div>
 
@@ -493,6 +538,8 @@ function rAsosiy(){
 
   const pend=pendingRec();
   $('pending').innerHTML=pend.length?`<div class="alert"><h3>Tasdiqlash kutilmoqda</h3>${pend.map(r=>`<div class="it"><div><div class="n">${esc(r.name)}</div><div class="s">${human(r.next)} · ${esc(accName(r.acc))}</div></div><div class="a ${r.type}">${r.type==='in'?'+':'−'}${fmt(r.amount)}</div><div class="acts"><button type="button" class="yel" data-ok="${esc(r.id)}">Tasdiqlash</button><button type="button" data-skip="${esc(r.id)}">O'tkazib yuborish</button></div></div>`).join('')}</div>`:'';
+  {const d=bkAge(),mine=S.tx.some(t=>!t.sample);
+   $('bkRemind').innerHTML=mine&&(d===null||d>=14)?`<div class="alert"><h3>${d===null?"Hali zaxira nusxa olinmagan":"Zaxira nusxa olinganiga "+d+" kun bo'ldi"}</h3><div class="acts"><button type="button" class="yel" id="bkQuick">Zaxira yuborish</button></div></div>`:'';}
 
   const by=spentBy(mon);
   const over=Object.entries(S.budgets).filter(([c,l])=>l&&(by[c]||0)>l);
@@ -570,11 +617,64 @@ function rHisobot(){
   $('months').innerHTML=ms.map(([d,s])=>`<div class="mrow"><b>${MON[d.getMonth()].slice(0,3)} ${String(d.getFullYear()).slice(2)}</b><div class="bar"><i class="g" style="width:${(s.i/mm*60).toFixed(1)}%"></i><span>${fmt(s.i)}</span></div><div class="bar"><i class="r" style="width:${(s.o/mm*60).toFixed(1)}%"></i><span>${fmt(s.o)}</span></div></div>`).join('');
 }
 
-const R={asosiy:rAsosiy,hisoblar:rHisoblar,byudjet:rByudjet,tolovlar:rTolovlar,qarzlar:rQarzlar,hisobot:rHisobot};
+/* ---------- share & backup ---------- */
+const BKEY='hisob.backup';
+const APK='https://github.com/Saqrothakim/Saqrothakim/releases/download/latest/xarajatlar-hisobi.apk';
+const isNat=()=>!!window.Capacitor?.isNativePlatform?.();
+const plug=n=>{const c=window.Capacitor;return isNat()&&c.isPluginAvailable?.(n)?c.Plugins[n]:null};
+function bkAge(){try{const v=localStorage.getItem(BKEY);return v?Math.max(0,Math.round((parse(today())-parse(v))/864e5)):null}catch(e){return null}}
+function csvText(){
+  return '\ufeff'+['Sana,Turi,Hisob,Toifa,Summa,Izoh'].concat([...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.type==='in'?'Kirim':t.type==='tr'?"O'tkazma":'Chiqim','"'+accName(t.acc)+(t.type==='tr'?' → '+accName(t.to):'')+'"',t.debt?'Qarz':t.cat,t.amount,'"'+(t.note||'').replace(/"/g,'""')+'"'].join(','))).join('\n');
+}
+function monthText(){
+  const mon=monthTx(cur.y,cur.m),{i,o}=sums(mon),top=Object.entries(spentBy(mon)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const lines=[`📊 ${MON[cur.m]} ${cur.y}: xarajatlar hisobi`,'',`Kirim: ${som(i)}`,`Chiqim: ${som(o)}`,`Balans: ${som(i-o)}`];
+  if(top.length)lines.push('','Eng katta chiqimlar:',...top.map(([c,v])=>`• ${c}: ${som(v)} (${Math.round(v/o*100)}%)`));
+  return lines.join('\n');
+}
+function needApk(){$('shNote').innerHTML=`Bu funksiya uchun ilovaning yangi versiyasini o'rnating (eskisini o'chirmasdan): <a href="${APK}">APK'ni yuklab olish</a>`;toast("Yangi APK kerak — Zaxira bo'limini qarang")}
+const cancelled=e=>/cancel|abort/i.test(String(e&&(e.message||e.name)||e));
+async function shareText(text){
+  const Sh=plug('Share');
+  if(Sh){await Sh.share({text,dialogTitle:'Ulashish'});return true}
+  if(isNat()){needApk();return false}
+  if(navigator.share){await navigator.share({text});return true}
+  await navigator.clipboard.writeText(text);toast("Matn nusxalandi — Telegram'ga joylang");return true;
+}
+async function shareFile(name,text,mime){
+  const Sh=plug('Share'),Fs=plug('Filesystem');
+  if(Sh&&Fs){const {uri}=await Fs.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await Sh.share({files:[uri],dialogTitle:'Ulashish'});return true}
+  if(isNat()){needApk();return false}
+  const file=new File([text],name,{type:mime});
+  if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return true}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  toast('Fayl yuklab olindi');return true;
+}
+async function sendBackup(){
+  try{
+    const ok=await shareFile(`hisob-zaxira-${today()}.json`,JSON.stringify({app:'xarajatlar-hisobi',format:1,created:new Date().toISOString(),data:S}),'application/json');
+    if(ok){try{localStorage.setItem(BKEY,today())}catch(e){}render()}
+  }catch(e){if(!cancelled(e))toast("Yuborib bo'lmadi")}
+}
+function normalize(x){
+  for(const k of['accounts','tx','rec','debts'])if(!Array.isArray(x[k]))x[k]=[];
+  if(!x.budgets||typeof x.budgets!=='object')x.budgets={};
+  if(!x.accounts.length)x.accounts.push({id:'naqd',name:'Naqd',kind:'naqd',start:0});
+  return x;
+}
+let restoreData=null;
+function rZaxira(){
+  const d=bkAge();
+  $('bkWhen').textContent=d===null?"Hali yo'q":d===0?'Bugun':d===1?'Kecha':d+' kun oldin';
+  $('bkTx').textContent=S.tx.length;$('bkAcc').textContent=S.accounts.length;
+  $('shTitle').textContent=MON[cur.m]+' '+cur.y+' xulosasi';
+  $('shText').textContent=monthText();
+}
+const R={asosiy:rAsosiy,hisoblar:rHisoblar,byudjet:rByudjet,tolovlar:rTolovlar,qarzlar:rQarzlar,hisobot:rHisobot,zaxira:rZaxira};
 function render(){
   $('mname').textContent=MON[cur.m]+' '+cur.y;
   {const t=new Date();$('today').hidden=cur.y===t.getFullYear()&&cur.m===t.getMonth()}
-  $('monthBox').style.visibility=['asosiy','byudjet','hisobot'].includes(view)?'visible':'hidden';
+  $('monthBox').style.visibility=['asosiy','byudjet','hisobot','zaxira'].includes(view)?'visible':'hidden';
   for(const v in R)$('v-'+v).hidden=v!==view;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   const p=pendingRec().length;$('badge').hidden=!p;$('badge').textContent=p;
@@ -651,8 +751,7 @@ $('clearSample').addEventListener('click',()=>{
   commit("Namunalar o'chirildi",true);
 });
 $('copy').addEventListener('click',async()=>{
-  const csv=['Sana,Turi,Hisob,Toifa,Summa,Izoh'].concat([...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.type==='in'?'Kirim':t.type==='tr'?"O'tkazma":'Chiqim','"'+accName(t.acc)+(t.type==='tr'?' → '+accName(t.to):'')+'"',t.debt?'Qarz':t.cat,t.amount,'"'+(t.note||'').replace(/"/g,'""')+'"'].join(','))).join('\n');
-  try{await navigator.clipboard.writeText(csv);$('copied').textContent='Nusxa olindi'}catch(e){$('copied').textContent="Nusxa olib bo'lmadi"}
+  try{await navigator.clipboard.writeText(csvText());$('copied').textContent='Nusxa olindi'}catch(e){$('copied').textContent="Nusxa olib bo'lmadi"}
 });
 
 /* accounts form */
@@ -694,6 +793,24 @@ $('payForm').addEventListener('submit',e=>{e.preventDefault();
   payDebt=null;$('payForm').hidden=true;$('payAmt').value='';commit('Qaytarish yozildi')});
 $('payCancel').addEventListener('click',()=>{payDebt=null;$('payForm').hidden=true});
 
+$('bkSend').addEventListener('click',sendBackup);
+$('bkRemind').addEventListener('click',e=>{if(e.target.closest('#bkQuick'))sendBackup()});
+$('shMonth').addEventListener('click',async()=>{try{await shareText(monthText())}catch(e){if(!cancelled(e))toast("Ulashib bo'lmadi")}});
+$('shCsv').addEventListener('click',async()=>{try{await shareFile(`hisob-${today()}.csv`,csvText(),'text/csv')}catch(e){if(!cancelled(e))toast("Ulashib bo'lmadi")}});
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text()),d=j&&j.app==='xarajatlar-hisobi'?j.data:null;
+    if(!d||!Array.isArray(d.tx)||!Array.isArray(d.accounts))throw new Error('format');
+    restoreData=d;
+    const when=typeof j.created==='string'?human(ymd(new Date(j.created))):'—';
+    $('bkPreview').innerHTML=`<div class="alert" style="margin:0"><h3>Shu zaxirani tiklaysizmi?</h3><div class="s">${esc(when)} · ${d.tx.length} amal · ${d.accounts.length} hisob</div><div class="s">Hozirgi ma'lumotlar shu zaxira bilan almashtiriladi.</div><div class="acts"><button type="button" class="yel" id="bkYes">Tiklash</button><button type="button" id="bkNo">Bekor qilish</button></div></div>`;
+  }catch(err){restoreData=null;$('bkPreview').innerHTML='<div class="warn" style="margin:0">Bu fayl ilova zaxirasi emas.</div>'}
+});
+$('bkPreview').addEventListener('click',e=>{
+  if(e.target.closest('#bkYes')&&restoreData){snap();S=normalize(restoreData);restoreData=null;$('bkPreview').innerHTML='';commit('Ma\'lumotlar tiklandi',true)}
+  else if(e.target.closest('#bkNo')){restoreData=null;$('bkPreview').innerHTML=''}
+});
 resetMain();$('debtDate').value=today();$('accKind').value='karta';route();
 
 /* ---------- app updates (Android app only) ---------- */
