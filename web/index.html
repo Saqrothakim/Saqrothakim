@@ -647,6 +647,7 @@ async function shareFile(name,text,mime){
   if(isNat()){needApk();return false}
   const file=new File([text],name,{type:mime});
   if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return true}
+  if(window.top!==window){await navigator.clipboard.writeText(text);toast("Bu yerda fayl saqlanmaydi — mazmuni nusxalandi");return true}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
   toast('Fayl yuklab olindi');return true;
 }
