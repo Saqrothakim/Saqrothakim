@@ -44,13 +44,14 @@ jobs:
           name: xarajatlar-hisobi-apk
           path: xarajatlar-hisobi.apk
 
-      - name: Publish to "latest" release (main only)
-        if: github.ref == 'refs/heads/main'
+      - name: Publish to "latest" release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Xarajatlar hisobi (so'nggi versiya)
-          prerelease: true
+          prerelease: false
+          make_latest: true
           files: xarajatlar-hisobi.apk
           body: |
             Android uchun o'rnatish fayli. Telefonda yuklab oling va oching.
