@@ -342,7 +342,7 @@ footer{color:var(--mut);font-size:14px}
 
 </div></main>
 
-<footer class="band"><div class="wrap">Ma'lumotlar shu qurilmadagi brauzerda saqlanadi.</div></footer>
+<footer class="band"><div class="wrap"><span id="where">Ma'lumotlar shu qurilmadagi brauzerda saqlanadi.</span> <span id="ver"></span></div></footer>
 
 <div id="upd" role="status" hidden><span>Yangi versiya tayyor</span><button type="button" id="updGo">Yangilash</button><button type="button" id="updNo" aria-label="Keyinroq">✕</button></div>
 <div id="toast" role="status"><span id="tmsg"></span><button type="button" id="undo">Qaytarish</button></div>
@@ -696,6 +696,8 @@ resetMain();$('debtDate').value=today();$('accKind').value='karta';route();
 /* ---------- app updates (Android app only) ---------- */
 const BUILD=0; // GitHub Actions replaces this with the build number
 const CAP=window.Capacitor,NATIVE=!!CAP?.isNativePlatform?.();
+if(NATIVE)$('where').textContent="Ma'lumotlar shu telefonda saqlanadi.";
+if(BUILD)$('ver').textContent='· Versiya 1.0.'+BUILD;
 if(NATIVE){
   const UP=CAP.Plugins.CapacitorUpdater,HTTP=CAP.Plugins.CapacitorHttp;
   const BASE='https://github.com/Saqrothakim/Saqrothakim/releases/download/latest/';
